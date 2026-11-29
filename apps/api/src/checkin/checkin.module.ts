@@ -43,5 +43,7 @@ import { QrTokenService } from './qr-token.service.js';
       useFactory: (...strategies: CheckinMethodStrategy[]) => strategies,
     },
   ],
+  // MaintenanceModule runs it when there are visits
+  exports: [AutoCloseService],
 })
 export class CheckinModule {}

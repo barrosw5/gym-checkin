@@ -1,9 +1,9 @@
 import type { ConfigService } from '@nestjs/config';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OccupancyService } from '../gym/occupancy.service.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { syncDemoData } from './demo-sync.js';
-import { DEMO_SYNC_INTERVAL_MS, DemoService } from './demo.service.js';
+import { DemoService } from './demo.service.js';
 
 vi.mock('./demo-sync.js', () => ({ DEMO_HISTORY_DAYS: 90, syncDemoData: vi.fn() }));
 
@@ -30,31 +30,26 @@ describe('DemoService', () => {
     vi.spyOn(service['logger'], 'error').mockImplementation(() => undefined);
   });
 
-  afterEach(() => {
-    service.onApplicationShutdown();
-    vi.useRealTimers();
-  });
-
   it.each([undefined, 'false', '1'])('stays off when DEMO_MODE is %o', async (value) => {
     demoMode = value;
-    vi.useFakeTimers();
 
-    service.onApplicationBootstrap();
-    await vi.advanceTimersByTimeAsync(DEMO_SYNC_INTERVAL_MS * 2);
+    await service.run(NOW);
 
     expect(sync).not.toHaveBeenCalled();
   });
 
-  it('runs on startup and then every interval, until shutdown', async () => {
-    vi.useFakeTimers();
+  it.each([
+    [5 * 60_000, 2],
+    [25 * 3_600_000, 3],
+    [10 * 86_400_000, 11],
+    [200 * 86_400_000, 90],
+  ])('after %i ms without visits, syncs %i days without pruning', async (idleMs, days) => {
+    const later = new Date(NOW.getTime() + idleMs);
 
-    service.onApplicationBootstrap();
-    await vi.advanceTimersByTimeAsync(DEMO_SYNC_INTERVAL_MS);
-    expect(sync).toHaveBeenCalledTimes(2);
+    await service.run(NOW);
+    await service.run(later);
 
-    service.onApplicationShutdown();
-    await vi.advanceTimersByTimeAsync(DEMO_SYNC_INTERVAL_MS * 3);
-    expect(sync).toHaveBeenCalledTimes(2);
+    expect(sync).toHaveBeenLastCalledWith(prisma, { now: later, days, prune: false });
   });
 
   it('loads the whole history once, then only the last two days', async () => {
