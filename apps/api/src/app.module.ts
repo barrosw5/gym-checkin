@@ -10,6 +10,7 @@ import { AuthModule } from './auth/auth.module.js';
 import { CheckinModule } from './checkin/checkin.module.js';
 import { DemoModule } from './demo/demo.module.js';
 import { GymModule } from './gym/gym.module.js';
+import { MaintenanceModule } from './maintenance/maintenance.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { StatsModule } from './stats/stats.module.js';
 
@@ -30,6 +31,7 @@ import { StatsModule } from './stats/stats.module.js';
     StatsModule,
     // Does nothing unless DEMO_MODE=true
     DemoModule,
+    MaintenanceModule,
   ],
   controllers: [HealthController],
 })

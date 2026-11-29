@@ -16,5 +16,7 @@ import { DemoService } from './demo.service.js';
   ],
   controllers: [DemoController],
   providers: [DemoService, DemoAccessService],
+  // MaintenanceModule runs it when there are visits
+  exports: [DemoService],
 })
 export class DemoModule {}
